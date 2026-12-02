@@ -57,10 +57,18 @@ fi
 if [[ "${BOX3D_SKIP_INSTALL_EXT:-0}" != 1 ]]; then
     "$python_command" -u scripts/build.py install_ext --platform="$platform" --disable-ccache
 fi
-cmake -G Ninja -S external/box3d -B "tmp/box3d-external/$platform" \
-    -DTARGET_PLATFORM="$platform" -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build "tmp/box3d-external/$platform"
-cmake --install "tmp/box3d-external/$platform" --prefix "$DYNAMO_HOME/ext"
+
+build_box3d() {
+    local build_dir=$1 wasm_simd=$2
+    cmake -G Ninja -S external/box3d -B "$build_dir" \
+        -DTARGET_PLATFORM="$platform" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+        -DDEFOLD_BOX3D_WASM_SIMD="$wasm_simd"
+    cmake --build "$build_dir"
+}
+
+box3d_build_dir="tmp/box3d-external/$platform"
+build_box3d "$box3d_build_dir" OFF
+cmake --install "$box3d_build_dir" --prefix "$DYNAMO_HOME/ext"
 
 build_dir="engine/build/$platform"
 cmake -G Ninja -S . -B "$build_dir" -DTARGET_PLATFORM="$platform" \
@@ -86,3 +94,11 @@ copy_archive "engine/gamesys/build/$platform" gamesys gamesys_box3d
 copy_archive "engine/gamesys/build/$platform" script_b3d script_b3d
 copy_archive "engine/physics/build/$platform" physics physics_box3d
 copy_archive "$DYNAMO_HOME/ext/lib/$platform" box3d box3d
+
+if [[ "$platform" == wasm-web ]]; then
+    simd_build_dir="tmp/box3d-external/wasm-web-simd"
+    simd_output_dir="$project_root/artifacts/wasm-web-simd"
+    build_box3d "$simd_build_dir" ON
+    mkdir -p "$simd_output_dir"
+    cp "$simd_build_dir/libbox3d.a" "$simd_output_dir/"
+fi

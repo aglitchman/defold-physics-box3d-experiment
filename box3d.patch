@@ -17196,10 +17196,10 @@ index 0000000000..b7161bcc3b
 +#endif
 diff --git a/external/box3d/CMakeLists.txt b/external/box3d/CMakeLists.txt
 new file mode 100644
-index 0000000000..c155eacf1e
+index 0000000000..5553c469b9
 --- /dev/null
 +++ b/external/box3d/CMakeLists.txt
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,54 @@
 +cmake_minimum_required(VERSION 4.0)
 +
 +list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../scripts/cmake")
@@ -17207,6 +17207,8 @@ index 0000000000..c155eacf1e
 +include(defold)
 +
 +project(defold_box3d LANGUAGES C CXX)
++
++option(DEFOLD_BOX3D_WASM_SIMD "Enable SIMD in the Box3D wasm-web library" OFF)
 +
 +if(NOT TARGET_PLATFORM MATCHES "^(x86_64-linux|wasm-web|x86_64-win32)$")
 +  message(FATAL_ERROR "Box3D packages are available for x86_64-linux, wasm-web, and x86_64-win32")
@@ -17234,8 +17236,13 @@ index 0000000000..c155eacf1e
 +  target_compile_options(box3d PRIVATE -ffp-contract=off)
 +endif()
 +if(TARGET_PLATFORM STREQUAL "wasm-web")
-+  target_compile_definitions(box3d PRIVATE BOX3D_DISABLE_SIMD)
-+  target_compile_options(box3d PRIVATE -mno-simd128 -mno-atomics)
++  target_compile_options(box3d PRIVATE -mno-atomics)
++  if(DEFOLD_BOX3D_WASM_SIMD)
++    target_compile_options(box3d PRIVATE -msimd128 -msse2)
++  else()
++    target_compile_definitions(box3d PRIVATE BOX3D_DISABLE_SIMD)
++    target_compile_options(box3d PRIVATE -mno-simd128)
++  endif()
 +elseif(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
 +  # Box3D dispatches to this translation unit only when AVX2 is available.
 +  set_source_files_properties("${_source}/src/wide8.c" PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
