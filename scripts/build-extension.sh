@@ -10,6 +10,11 @@ case "$platform" in
 esac
 export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-4}
 
+case "${OSTYPE:-}" in
+    msys*|cygwin*) python_command=python ;;
+    *) python_command=python3 ;;
+esac
+
 cd "$defold_root"
 base=$(git rev-parse HEAD)
 test "$base" = 3811a14dfdff93c5527230f0287883ce212bc088
@@ -21,12 +26,12 @@ fi
 cp "$project_root/box3d-c49bcc6.tar.gz" external/box3d/
 original_path=$PATH
 mkdir -p tmp
-python3 scripts/build.py save_env --save-env-path=tmp/box3d-build-env.sh
+"$python_command" scripts/build.py save_env --save-env-path=tmp/box3d-build-env.sh
 source tmp/box3d-build-env.sh
 export PATH="$PATH:$original_path"
 
 if [[ "${BOX3D_SKIP_INSTALL_EXT:-0}" != 1 ]]; then
-    python3 -u scripts/build.py install_ext --platform="$platform" --disable-ccache
+    "$python_command" -u scripts/build.py install_ext --platform="$platform" --disable-ccache
 fi
 cmake -G Ninja -S external/box3d -B "tmp/box3d-external/$platform" \
     -DTARGET_PLATFORM="$platform" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
