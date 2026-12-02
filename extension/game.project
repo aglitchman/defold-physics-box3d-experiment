@@ -7,6 +7,9 @@ main_collection = /example/example.collectionc
 [library]
 include_dirs = physics_box3d
 
+[input]
+game_binding = /builtins/input/all.input_bindingc
+
 [display]
 width = 720
 height = 480

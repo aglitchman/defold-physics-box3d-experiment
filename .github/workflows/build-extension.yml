@@ -69,10 +69,22 @@ jobs:
           version: '4.0.6'
 
       - name: Build and collect the replacement archives
+        id: compile
         shell: bash
         run: |
           set -o pipefail
           bash scripts/build-extension.sh defold "$PLATFORM" 2>&1 | tee build.log
+
+      - name: Report the build failure
+        if: failure() && steps.compile.outcome == 'failure'
+        shell: python
+        run: |
+          from pathlib import Path
+          log = Path("build.log")
+          if log.exists():
+              message = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-36:])
+              message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=Box3D extension build failed::{message}")
 
       - name: Upload build log
         if: always()
