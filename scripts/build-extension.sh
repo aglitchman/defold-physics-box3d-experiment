@@ -28,7 +28,31 @@ original_path=$PATH
 mkdir -p tmp
 "$python_command" scripts/build.py save_env --save-env-path=tmp/box3d-build-env.sh
 source tmp/box3d-build-env.sh
-export PATH="$PATH:$original_path"
+if [[ "$python_command" == python ]]; then
+    export PATH="$original_path:$(/usr/bin/cygpath -up "$PATH")"
+    # Protoc starts the batch plugin through cmd.exe. Use the selected Python
+    # directly because native child processes may resolve a different PATH.
+    "$python_command" - <<'PYTHON'
+from pathlib import Path
+import re
+import sys
+
+plugin = Path("engine/ddf/src/ddfc_cxx.bat")
+source = plugin.read_text()
+configured, count = re.subn(
+    r'^.+(?= -S "%DDFC%" --cxx %\*)',
+    lambda _: f'"{sys.executable}"',
+    source,
+    flags=re.MULTILINE,
+)
+if count != 1:
+    raise SystemExit("Unable to configure the Windows DDF compiler launcher.")
+if configured != source:
+    plugin.write_text(configured)
+PYTHON
+else
+    export PATH="$PATH:$original_path"
+fi
 
 if [[ "${BOX3D_SKIP_INSTALL_EXT:-0}" != 1 ]]; then
     "$python_command" -u scripts/build.py install_ext --platform="$platform" --disable-ccache
