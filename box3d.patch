@@ -15205,10 +15205,10 @@ index e52cb2a85b..17fffca01b 100644
          ARCHIVE DESTINATION lib/${TARGET_PLATFORM}
 diff --git a/engine/physics/src/physics/box3d/box3d_physics.cpp b/engine/physics/src/physics/box3d/box3d_physics.cpp
 new file mode 100644
-index 0000000000..00b06c3240
+index 0000000000..d9debb84ea
 --- /dev/null
 +++ b/engine/physics/src/physics/box3d/box3d_physics.cpp
-@@ -0,0 +1,1773 @@
+@@ -0,0 +1,1827 @@
 +// Copyright 2020-2026 The Defold Foundation
 +// Copyright 2014-2020 King
 +// Copyright 2009-2014 Ragnar Svensson, Christian Murray
@@ -15243,7 +15243,7 @@ index 0000000000..00b06c3240
 +
 +    CollisionObject3D::CollisionObject3D()
 +    : m_LinearVelocity(b3Vec3_zero), m_AngularVelocity(b3Vec3_zero), m_Force(b3Vec3_zero), m_Torque(b3Vec3_zero)
-+    , m_Gravity(b3Vec3_zero), m_CustomGravity(false), m_AwakeWhenEnabled(true)
++    , m_Gravity(b3Vec3_zero), m_CustomGravity(false), m_AwakeWhenEnabled(true), m_HasPredictedTransform(false)
 +    {
 +    }
 +
@@ -15905,7 +15905,9 @@ index 0000000000..00b06c3240
 +
 +    void SetCollisionObjectUserData3D(HCollisionObject3D object, void* data)
 +    {
-+        ((CollisionObject3D*)object)->m_Data.m_UserData = data;
++        CollisionObject3D* body = (CollisionObject3D*)object;
++        body->m_Data.m_UserData = data;
++        body->m_HasPredictedTransform = false;
 +    }
 +
 +    void* GetCollisionObjectUserData3D(HCollisionObject3D object)
@@ -15917,6 +15919,7 @@ index 0000000000..00b06c3240
 +    {
 +        b3Body_SetTransform(object->m_Id, position, rotation);
 +        b3Body_SetAwake(object->m_Id, true);
++        object->m_HasPredictedTransform = false;
 +        HWorld3D world = object->m_World;
 +        if (propagate && world->m_Params.m_SetWorldTransformCallback)
 +        {
@@ -16050,6 +16053,7 @@ index 0000000000..00b06c3240
 +            return;
 +        }
 +
++        object->m_HasPredictedTransform = false;
 +        if (enabled)
 +        {
 +            if (world->m_Params.m_GetWorldTransformCallback && object->m_Data.m_UserData)
@@ -16843,9 +16847,10 @@ index 0000000000..00b06c3240
 +            read(object->m_Data.m_UserData, transform);
 +            const b3Vec3 position = ToBox3D(transform.GetTranslation(), scale);
 +            const b3Quat rotation = b3NormalizeQuat(ToBox3D(transform.GetRotation()));
-+            const b3WorldTransform current = b3Body_GetTransform(object->m_Id);
-+            if (b3LengthSquared(b3Sub(current.p, position)) > 2.5e-9f * scale * scale ||
-+                fabsf(b3DotQuat(current.q, rotation)) < 0.999965f)
++            // A predicted pose is already in the game object. Only sync external edits back into Box3D.
++            const b3WorldTransform published = object->m_HasPredictedTransform ? object->m_PredictedTransform : b3Body_GetTransform(object->m_Id);
++            if (b3LengthSquared(b3SubPos(published.p, b3ToPos(position))) > 2.5e-9f * scale * scale ||
++                fabsf(b3DotQuat(published.q, rotation)) < 0.999965f)
 +            {
 +                SetObjectTransform3D(object, position, rotation, false);
 +            }
@@ -16860,12 +16865,55 @@ index 0000000000..00b06c3240
 +        }
 +    }
 +
++    static void PublishVariableStepTransforms(HWorld3D world, SetWorldTransformCallback write, float inv_scale)
++    {
++        const float remainder = (float)world->m_Accumulator;
++        for (CollisionObject3D* const* object_iter = world->m_Objects.Begin(); object_iter != world->m_Objects.End(); ++object_iter)
++        {
++            CollisionObject3D* object = *object_iter;
++            if (object->m_Data.m_Type != COLLISION_OBJECT_TYPE_DYNAMIC || !b3Body_IsEnabled(object->m_Id))
++            {
++                continue;
++            }
++
++            const bool awake = b3Body_IsAwake(object->m_Id);
++            if (!awake && !object->m_HasPredictedTransform)
++            {
++                continue;
++            }
++
++            b3WorldTransform transform = b3Body_GetTransform(object->m_Id);
++            if (awake && remainder > 0.0f)
++            {
++                b3Vec3 delta = b3MulSV(remainder, b3Body_GetLinearVelocity(object->m_Id));
++                const b3Vec3 angular_step = b3MulSV(0.5f * remainder, b3Body_GetAngularVelocity(object->m_Id));
++                const float half_angle = b3Length(angular_step);
++                if (half_angle > 0.0f)
++                {
++                    const b3Quat previous_rotation = transform.q;
++                    const b3Quat rotation_step = { b3MulSV(sinf(half_angle) / half_angle, angular_step), cosf(half_angle) };
++                    transform.q = b3NormalizeQuat(b3MulQuat(rotation_step, previous_rotation));
++                    // Integrate the center of mass and recover the new body origin.
++                    const b3Vec3 center = b3Body_GetLocalCenter(object->m_Id);
++                    delta = b3Add(delta, b3Sub(b3RotateVector(previous_rotation, center), b3RotateVector(transform.q, center)));
++                }
++
++                transform.p = b3OffsetPos(transform.p, delta);
++            }
++
++            object->m_PredictedTransform = transform;
++            object->m_HasPredictedTransform = awake;
++            write(object->m_Data.m_UserData, Point3(FromBox3D(b3ToVec3(transform.p), inv_scale)), FromBox3D(transform.q));
++        }
++    }
++
 +    void StepWorld3D(HWorld3D world, const StepWorldContext& step)
 +    {
 +        SyncTransformsIn(world);
 +        float dt = step.m_DT;
 +        uint32_t ticks = dt > 0 ? 1 : 0;
-+        if (ticks && !step.m_FixedTimeStep && step.m_MaxFixedTimeSteps > 0)
++        const bool predict_frame_transform = !step.m_FixedTimeStep && step.m_MaxFixedTimeSteps > 0;
++        if (ticks && predict_frame_transform)
 +        {
 +            dt = 1.0f / 60.0f;
 +            world->m_Accumulator += step.m_DT;
@@ -16902,7 +16950,7 @@ index 0000000000..00b06c3240
 +            }
 +
 +            b3World_Step(world->m_Id, dt, 4);
-+            if (write)
++            if (write && !predict_frame_transform)
 +            {
 +                const b3BodyEvents events = b3World_GetBodyEvents(world->m_Id);
 +                for (int j = 0; j < events.moveCount; ++j)
@@ -16911,10 +16959,16 @@ index 0000000000..00b06c3240
 +                    CollisionObject3D* object = (CollisionObject3D*)event.userData;
 +                    if (object && object->m_Data.m_Type == COLLISION_OBJECT_TYPE_DYNAMIC)
 +                    {
++                        object->m_HasPredictedTransform = false;
 +                        write(object->m_Data.m_UserData, Point3(FromBox3D(event.transform.p, inv)), FromBox3D(event.transform.q));
 +                    }
 +                }
 +            }
++        }
++
++        if (write && predict_frame_transform && step.m_DT > 0.0f)
++        {
++            PublishVariableStepTransforms(world, write, inv);
 +        }
 +
 +        if (ticks)
@@ -16984,10 +17038,10 @@ index 0000000000..00b06c3240
 +}
 diff --git a/engine/physics/src/physics/box3d/box3d_physics.h b/engine/physics/src/physics/box3d/box3d_physics.h
 new file mode 100644
-index 0000000000..9415b27508
+index 0000000000..b7161bcc3b
 --- /dev/null
 +++ b/engine/physics/src/physics/box3d/box3d_physics.h
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,152 @@
 +// Copyright 2020-2026 The Defold Foundation
 +// Copyright 2014-2020 King
 +// Copyright 2009-2014 Ragnar Svensson, Christian Murray
@@ -17062,8 +17116,10 @@ index 0000000000..9415b27508
 +        b3Vec3                   m_Force;
 +        b3Vec3                   m_Torque;
 +        b3Vec3                   m_Gravity;
++        b3WorldTransform         m_PredictedTransform;
 +        bool                     m_CustomGravity;
 +        bool                     m_AwakeWhenEnabled;
++        bool                     m_HasPredictedTransform;
 +
 +        CollisionObject3D();
 +    };
