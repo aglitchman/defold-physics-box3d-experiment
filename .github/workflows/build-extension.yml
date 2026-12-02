@@ -105,6 +105,10 @@ jobs:
     name: Package the extension
     needs: build
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      EXTENSION_ZIP: physics-box3d-defold-1.14.2-beta.zip
     steps:
       - name: Checkout the extension
         uses: actions/checkout@v5
@@ -124,11 +128,21 @@ jobs:
             mkdir -p "extension/physics_box3d/lib/$platform"
             cp artifacts/libraries-"$platform"/* "extension/physics_box3d/lib/$platform/"
           done
-          zip -qr physics-box3d-defold-1.14.2-beta.zip extension
+          zip -qr "$EXTENSION_ZIP" extension
 
       - name: Upload extension ZIP
         uses: actions/upload-artifact@v6
         with:
           name: physics-box3d-extension
-          path: physics-box3d-defold-1.14.2-beta.zip
+          path: ${{ env.EXTENSION_ZIP }}
           if-no-files-found: error
+
+      - name: Publish extension ZIP to Alpha
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        with:
+          tag_name: alpha
+          prerelease: true
+          files: ${{ env.EXTENSION_ZIP }}
+          fail_on_unmatched_files: true
+          overwrite_files: true
