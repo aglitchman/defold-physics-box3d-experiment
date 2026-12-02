@@ -34,10 +34,9 @@ if [[ "${BOX3D_SKIP_INSTALL_EXT:-0}" != 1 ]]; then
     "$python_command" -u scripts/build.py install_ext --platform="$platform" --disable-ccache
 fi
 cmake -G Ninja -S external/box3d -B "tmp/box3d-external/$platform" \
-    -DTARGET_PLATFORM="$platform" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DCMAKE_INSTALL_PREFIX="$DYNAMO_HOME/ext"
+    -DTARGET_PLATFORM="$platform" -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build "tmp/box3d-external/$platform"
-cmake --install "tmp/box3d-external/$platform"
+cmake --install "tmp/box3d-external/$platform" --prefix "$DYNAMO_HOME/ext"
 
 build_dir="engine/build/$platform"
 cmake -G Ninja -S . -B "$build_dir" -DTARGET_PLATFORM="$platform" \
