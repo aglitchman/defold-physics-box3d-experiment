@@ -1,0 +1,122 @@
+name: Build Box3D extension
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x86_64-linux
+            runner: ubuntu-22.04
+          - platform: wasm-web
+            runner: ubuntu-22.04
+          - platform: x86_64-win32
+            runner: windows-2025-vs2026
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      PLATFORM: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout the extension
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Checkout Defold 1.14.2-beta
+        uses: actions/checkout@v5
+        with:
+          repository: defold/defold
+          ref: 3811a14dfdff93c5527230f0287883ce212bc088
+          path: defold
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        with:
+          python-version: '3.12'
+
+      - name: Install Java
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95
+        with:
+          java-version: '25'
+          distribution: temurin
+
+      - name: Install CMake and Ninja
+        uses: lukka/get-cmake@591817e96fcad43505fb4eae36172462abb3a42e
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        working-directory: defold
+        run: ci/ci.sh install
+
+      - name: Install Emscripten
+        if: matrix.platform == 'wasm-web'
+        uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984
+        with:
+          version: '4.0.6'
+
+      - name: Build and collect the replacement archives
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/build-extension.sh defold "$PLATFORM" 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log-${{ matrix.platform }}
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Upload platform archives
+        uses: actions/upload-artifact@v6
+        with:
+          name: libraries-${{ matrix.platform }}
+          path: extension/physics_box3d/lib/${{ matrix.platform }}/
+          if-no-files-found: error
+
+  package:
+    name: Package the extension
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout the extension
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Download platform archives
+        uses: actions/download-artifact@v7
+        with:
+          pattern: libraries-*
+          path: artifacts
+
+      - name: Create extension ZIP
+        shell: bash
+        run: |
+          for platform in x86_64-linux wasm-web x86_64-win32; do
+            mkdir -p "extension/physics_box3d/lib/$platform"
+            cp artifacts/libraries-"$platform"/* "extension/physics_box3d/lib/$platform/"
+          done
+          zip -qr physics-box3d-defold-1.14.2-beta.zip extension
+
+      - name: Upload extension ZIP
+        uses: actions/upload-artifact@v6
+        with:
+          name: physics-box3d-extension
+          path: physics-box3d-defold-1.14.2-beta.zip
+          if-no-files-found: error

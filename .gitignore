@@ -1,0 +1,6 @@
+/artifacts/
+/extension/build/
+/extension/.editor_settings
+/extension/.internal/
+/extension/physics_box3d/lib/
+*.pdb

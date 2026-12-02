@@ -1,0 +1,18 @@
+name: physics_box3d
+
+platforms:
+    x86_64-linux:
+        context:
+            defines: [PHYSICS_BOX3D_EXTENSION]
+            excludeLibs: [gamesys, physics, script_bullet3d, BulletDynamics, BulletCollision, LinearMath]
+            excludeSymbols: [ScriptBullet3DExt]
+    wasm-web:
+        context:
+            defines: [PHYSICS_BOX3D_EXTENSION]
+            excludeLibs: [gamesys, physics, script_bullet3d, BulletDynamics, BulletCollision, LinearMath]
+            excludeSymbols: [ScriptBullet3DExt]
+    x86_64-win32:
+        context:
+            defines: [PHYSICS_BOX3D_EXTENSION]
+            excludeLibs: [gamesys, physics, script_bullet3d, libBulletDynamics, libBulletCollision, libLinearMath]
+            excludeSymbols: [ScriptBullet3DExt]

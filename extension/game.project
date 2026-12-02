@@ -1,0 +1,27 @@
+[project]
+title = Box3D Experiment
+
+[bootstrap]
+main_collection = /example/example.collectionc
+
+[library]
+include_dirs = physics_box3d
+
+[display]
+width = 720
+height = 480
+
+[physics]
+type = 3D
+gravity_y = -840.0
+scale = 0.02
+max_collision_object_count = 64
+use_fixed_timestep = 1
+
+[engine]
+fixed_update_frequency = 60
+
+[render]
+clear_color_red = 0.08
+clear_color_green = 0.09
+clear_color_blue = 0.12

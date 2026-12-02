@@ -1,0 +1,23 @@
+name: "main"
+embedded_instances {
+  id: "ground"
+  data: "components {\n"
+  "  id: \"collisionobject\"\n"
+  "  component: \"/example/ground.collisionobject\"\n"
+  "}\n"
+  ""
+  position { x: 360.0 y: 80.0 }
+}
+embedded_instances {
+  id: "box"
+  data: "components {\n"
+  "  id: \"collisionobject\"\n"
+  "  component: \"/example/box.collisionobject\"\n"
+  "}\n"
+  "components {\n"
+  "  id: \"example\"\n"
+  "  component: \"/example/example.script\"\n"
+  "}\n"
+  ""
+  position { x: 360.0 y: 360.0 }
+}

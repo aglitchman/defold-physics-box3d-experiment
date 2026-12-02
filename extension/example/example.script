@@ -1,0 +1,46 @@
+local GROUND_Y = 80
+local RESTING_Y = GROUND_Y + 16 + 24
+local BOX_COLOR = vmath.vector4(0.35, 0.8, 1, 1)
+local GROUND_COLOR = vmath.vector4(0.65, 0.7, 0.8, 1)
+
+local function draw_box(x, y, half_width, half_height, color)
+    local corners = {
+        vmath.vector3(x - half_width, y - half_height, 0),
+        vmath.vector3(x + half_width, y - half_height, 0),
+        vmath.vector3(x + half_width, y + half_height, 0),
+        vmath.vector3(x - half_width, y + half_height, 0),
+    }
+    for i = 1, #corners do
+        msg.post("@render:", "draw_line", {
+            start_point = corners[i],
+            end_point = corners[i % #corners + 1],
+            color = color,
+        })
+    end
+end
+
+function init(self)
+    assert(b3d and b3d.get_world(), "Expected an active Box3D world")
+    self.body = assert(b3d.get_rigid_body("#collisionobject"))
+    self.start_y = go.get_position().y
+    self.resting_frames = 0
+    self.smoke_test = sys.get_config_int("box3d.smoke_test", 0) ~= 0
+end
+
+function update(self, dt)
+    local position = go.get_position()
+    draw_box(360, GROUND_Y, 260, 16, GROUND_COLOR)
+    draw_box(position.x, position.y, 24, 24, BOX_COLOR)
+    if math.abs(position.y - RESTING_Y) < 2 and
+            math.abs(b3d.rigid_body.get_linear_velocity(self.body).y) < 1 then
+        self.resting_frames = self.resting_frames + 1
+        if self.resting_frames == 30 then
+            print(string.format("BOX3D_SMOKE_PASS start_y=%.2f rest_y=%.2f", self.start_y, position.y))
+            if self.smoke_test then
+                sys.exit(0)
+            end
+        end
+    else
+        self.resting_frames = 0
+    end
+end
