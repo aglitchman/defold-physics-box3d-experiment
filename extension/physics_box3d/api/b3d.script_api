@@ -1,0 +1,2758 @@
+- name: b3d
+  type: table
+  desc: Box3D physics for Defold game object scripts. Worlds, collision objects, shapes and constraints are represented
+    by opaque userdata handles. Use the corresponding <code>is_valid</code> function before using a handle that
+    might have been invalidated.
+  members:
+    - name: get_world
+      type: function
+      desc: Get the Box3D world for the current collection.
+      returns:
+        - name: world
+          type:
+            - b3d_world
+            - nil
+          desc: the world, or <code>nil</code> if the collection has no physics world.
+      examples:
+        - desc: |
+            ~~~lua
+            local world = b3d.get_world()
+            if world then
+                local gravity = b3d.world.get_gravity(world)
+                print(gravity)
+            end
+            ~~~
+
+    - name: get_collision_object
+      type: function
+      desc: Get a Box3D collision object.
+      parameters:
+        - name: url
+          type:
+            - string
+            - hash
+            - url
+          desc: collision object component URL.
+      returns:
+        - name: object
+          type:
+            - b3d_collision_object
+            - nil
+          desc: the collision object, or <code>nil</code>.
+
+    - name: get_rigid_body
+      type: function
+      desc: Get a Box3D rigid body.
+      parameters:
+        - name: url
+          type:
+            - string
+            - hash
+            - url
+          desc: collision object component URL.
+      returns:
+        - name: body
+          type:
+            - b3d_collision_object
+            - nil
+          desc: the rigid body handle, or <code>nil</code>.
+
+    - name: get_gameobject_id
+      type: function
+      desc: Get the game object id associated with a Box3D collision object.
+      parameters:
+        - name: object
+          type: b3d_collision_object
+          desc: the Box3D collision object.
+      returns:
+        - name: id
+          type:
+            - hash
+            - nil
+          desc: the game object id, or <code>nil</code> if the collision object has no associated game object.
+
+    - name: get_version
+      type: function
+      desc: Get the Box3D version.
+      returns:
+        - name: info
+          type: b3d.version_info
+          desc: version information.
+          members:
+            - name: version
+              type: string
+              desc: full Box3D version string.
+            - name: number
+              type: integer
+              desc: compact numeric Box3D version.
+            - name: major
+              type: integer
+              desc: major version number.
+            - name: minor
+              type: integer
+              desc: minor version number.
+
+    - name: world
+      type: table
+      desc: Gravity and spatial queries for the Box3D world of a collection.
+      members:
+        - name: is_valid
+          type: function
+          desc: Test whether a world handle is valid.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+          returns:
+            - name: valid
+              type: boolean
+              desc: <code>true</code> if the native world still exists.
+
+        - name: get_gravity
+          type: function
+          desc: Get world gravity.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+          returns:
+            - name: gravity
+              type: vector3
+              desc: gravity in Defold units per second squared.
+
+        - name: set_gravity
+          type: function
+          desc: Set world gravity.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: gravity
+              type: vector3
+              desc: finite gravity in Defold units per second squared.
+
+        - name: get_collision_object_count
+          type: function
+          desc: Get the number of collision objects in the world.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+          returns:
+            - name: count
+              type: integer
+              desc: number of collision objects.
+
+        - name: get_collision_objects
+          type: function
+          desc: Enumerate collision objects.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of results, or zero for all.
+          returns:
+            - name: objects
+              type: b3d_collision_object[]
+              desc: array of collision-object handles.
+
+        - name: overlap_aabb
+          type: function
+          desc: Find broadphase AABB overlaps.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: aabb
+              type: b3d.world.aabb
+              desc: world-space bounds.
+              members:
+                - name: lower
+                  type: vector3
+                  desc: lower world-space bound in Defold units.
+                - name: upper
+                  type: vector3
+                  desc: upper world-space bound in Defold units.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of results, or zero for all.
+          returns:
+            - name: objects
+              type: b3d_collision_object[]
+              desc: array of overlapping collision-object handles.
+
+        - name: overlap_point
+          type: function
+          desc: Find collision objects containing a point.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: point
+              type: vector3
+              desc: point in world space.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of results, or zero for all.
+          returns:
+            - name: objects
+              type: b3d_collision_object[]
+              desc: array of overlapping collision-object handles.
+
+        - name: overlap_shape
+          type: function
+          desc: Find collision objects overlapping a convex shape.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: shape
+              type: b3d.shape.definition
+              desc: convex query shape.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+                - name: position
+                  type: vector3
+                  desc: Optional world-space position in Defold units. Defaults to the origin.
+                - name: rotation
+                  type: quaternion
+                  desc: Optional world-space rotation. Defaults to the identity rotation.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of results, or zero for all.
+          returns:
+            - name: objects
+              type: b3d_collision_object[]
+              desc: array of overlapping collision-object handles.
+
+        - name: cast_ray
+          type: function
+          desc: Cast a ray.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: origin
+              type: vector3
+              desc: ray origin in world space.
+            - name: translation
+              type: vector3
+              desc: non-zero ray displacement in world units.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum sorted hits, or zero for all.
+          returns:
+            - name: hits
+              type: b3d.world.cast_result[]
+              desc: cast results sorted by ascending fraction.
+              members:
+                - name: object
+                  type: b3d_collision_object
+                  desc: hit collision object.
+                - name: point
+                  type: vector3
+                  desc: hit point in world space and Defold units.
+                - name: normal
+                  type: vector3
+                  desc: outward unit surface normal.
+                - name: fraction
+                  type: number
+                  desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                - name: shape_index
+                  type: integer
+                  desc: Optional. One-based compound child index.
+                - name: initial_overlap
+                  type: boolean
+                  desc: whether the hit was synthesized from an initial overlap.
+                - name: inside
+                  type: boolean
+                  desc: whether a synthesized ray-origin hit starts inside the object.
+
+        - name: cast_ray_closest
+          type: function
+          desc: Cast a ray and return the closest hit.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: origin
+              type: vector3
+              desc: ray origin in world space.
+            - name: translation
+              type: vector3
+              desc: non-zero ray displacement in world units.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+          returns:
+            - name: hit
+              type:
+                - b3d.world.cast_result
+                - nil
+              desc: closest cast result, or <code>nil</code> on a miss.
+              members:
+                - name: object
+                  type: b3d_collision_object
+                  desc: hit collision object.
+                - name: point
+                  type: vector3
+                  desc: hit point in world space and Defold units.
+                - name: normal
+                  type: vector3
+                  desc: outward unit surface normal.
+                - name: fraction
+                  type: number
+                  desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                - name: shape_index
+                  type: integer
+                  desc: Optional. One-based compound child index.
+                - name: initial_overlap
+                  type: boolean
+                  desc: whether the hit was synthesized from an initial overlap.
+                - name: inside
+                  type: boolean
+                  desc: whether a synthesized ray-origin hit starts inside the object.
+          examples:
+            - desc: |
+                ~~~lua
+                local world = b3d.get_world()
+                if world then
+                    local origin = vmath.vector3(360, 300, 0)
+                    local translation = vmath.vector3(0, -300, 0)
+                    local hit = b3d.world.cast_ray_closest(world, origin, translation)
+                    if hit then
+                        print(hit.point, hit.normal)
+                    end
+                end
+                ~~~
+
+        - name: cast_ray_async
+          type: function
+          desc: Cast a ray asynchronously.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: origin
+              type: vector3
+              desc: ray origin in world space.
+            - name: translation
+              type: vector3
+              desc: non-zero ray displacement in world units.
+
+            - name: callback
+              type: function
+              desc: function called as <code>callback(self, hits)</code>.
+              parameters:
+                - name: self
+                  type: script_instance
+                  desc: The script instance that queued the cast.
+                - name: hits
+                  type: b3d.world.cast_result[]
+                  desc: An array of hits in ascending fraction order.
+                  members:
+                    - name: object
+                      type: b3d_collision_object
+                      desc: hit collision object.
+                    - name: point
+                      type: vector3
+                      desc: hit point in world space and Defold units.
+                    - name: normal
+                      type: vector3
+                      desc: outward unit surface normal.
+                    - name: fraction
+                      type: number
+                      desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                    - name: shape_index
+                      type: integer
+                      desc: Optional. One-based compound child index.
+                    - name: initial_overlap
+                      type: boolean
+                      desc: whether the hit was synthesized from an initial overlap.
+                    - name: inside
+                      type: boolean
+                      desc: whether a synthesized ray-origin hit starts inside the object.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum sorted hits, or zero for all.
+
+        - name: cast_shape
+          type: function
+          desc: Cast a convex shape.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: shape
+              type: b3d.shape.definition
+              desc: convex query shape with optional target rotation.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+                - name: position
+                  type: vector3
+                  desc: Optional world-space position in Defold units. Defaults to the origin.
+                - name: rotation
+                  type: quaternion
+                  desc: Optional world-space rotation. Defaults to the identity rotation.
+                - name: target_rotation
+                  type: quaternion
+                  desc: Optional final world-space rotation. Defaults to the starting rotation.
+            - name: translation
+              type: vector3
+              desc: non-zero sweep displacement in world units.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum sorted hits, or zero for all.
+          returns:
+            - name: hits
+              type: b3d.world.cast_result[]
+              desc: cast results sorted by ascending fraction.
+              members:
+                - name: object
+                  type: b3d_collision_object
+                  desc: hit collision object.
+                - name: point
+                  type: vector3
+                  desc: hit point in world space and Defold units.
+                - name: normal
+                  type: vector3
+                  desc: outward unit surface normal.
+                - name: fraction
+                  type: number
+                  desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                - name: shape_index
+                  type: integer
+                  desc: Optional. One-based compound child index.
+                - name: initial_overlap
+                  type: boolean
+                  desc: whether the hit was synthesized from an initial overlap.
+                - name: inside
+                  type: boolean
+                  desc: whether a synthesized ray-origin hit starts inside the object.
+
+        - name: cast_shape_closest
+          type: function
+          desc: Cast a convex shape and return the closest hit.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: shape
+              type: b3d.shape.definition
+              desc: convex query shape with optional target rotation.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+                - name: position
+                  type: vector3
+                  desc: Optional world-space position in Defold units. Defaults to the origin.
+                - name: rotation
+                  type: quaternion
+                  desc: Optional world-space rotation. Defaults to the identity rotation.
+                - name: target_rotation
+                  type: quaternion
+                  desc: Optional final world-space rotation. Defaults to the starting rotation.
+            - name: translation
+              type: vector3
+              desc: non-zero sweep displacement in world units.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+          returns:
+            - name: hit
+              type:
+                - b3d.world.cast_result
+                - nil
+              desc: closest cast result, or <code>nil</code> on a miss.
+              members:
+                - name: object
+                  type: b3d_collision_object
+                  desc: hit collision object.
+                - name: point
+                  type: vector3
+                  desc: hit point in world space and Defold units.
+                - name: normal
+                  type: vector3
+                  desc: outward unit surface normal.
+                - name: fraction
+                  type: number
+                  desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                - name: shape_index
+                  type: integer
+                  desc: Optional. One-based compound child index.
+                - name: initial_overlap
+                  type: boolean
+                  desc: whether the hit was synthesized from an initial overlap.
+                - name: inside
+                  type: boolean
+                  desc: whether a synthesized ray-origin hit starts inside the object.
+
+        - name: cast_shape_async
+          type: function
+          desc: Cast a convex shape asynchronously.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: shape
+              type: b3d.shape.definition
+              desc: convex query shape with optional target rotation.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+                - name: position
+                  type: vector3
+                  desc: Optional world-space position in Defold units. Defaults to the origin.
+                - name: rotation
+                  type: quaternion
+                  desc: Optional world-space rotation. Defaults to the identity rotation.
+                - name: target_rotation
+                  type: quaternion
+                  desc: Optional final world-space rotation. Defaults to the starting rotation.
+            - name: translation
+              type: vector3
+              desc: non-zero sweep displacement in world units.
+
+            - name: callback
+              type: function
+              desc: function called as <code>callback(self, hits)</code>.
+              parameters:
+                - name: self
+                  type: script_instance
+                  desc: The script instance that queued the cast.
+                - name: hits
+                  type: b3d.world.cast_result[]
+                  desc: An array of hits in ascending fraction order.
+                  members:
+                    - name: object
+                      type: b3d_collision_object
+                      desc: hit collision object.
+                    - name: point
+                      type: vector3
+                      desc: hit point in world space and Defold units.
+                    - name: normal
+                      type: vector3
+                      desc: outward unit surface normal.
+                    - name: fraction
+                      type: number
+                      desc: fraction along the supplied translation in <code>[0, 1]</code>.
+                    - name: shape_index
+                      type: integer
+                      desc: Optional. One-based compound child index.
+                    - name: initial_overlap
+                      type: boolean
+                      desc: whether the hit was synthesized from an initial overlap.
+                    - name: inside
+                      type: boolean
+                      desc: whether a synthesized ray-origin hit starts inside the object.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: query filter.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum sorted hits, or zero for all.
+
+        - name: contact_test
+          type: function
+          desc: Test one collision object against the world.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: object
+              type: b3d_collision_object
+              desc: collision object belonging to the world.
+            - name: filter
+              type: b3d.world.query_filter
+              optional: true
+              desc: filter applied to candidate <code>object_b</code> values.
+              members:
+                - name: category_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit category bits. Defaults to <code>65535</code>.
+                - name: mask_bits
+                  type: integer
+                  desc: Optional. Unsigned 16-bit mask bits. Defaults to <code>65535</code>.
+                - name: include_triggers
+                  type: boolean
+                  desc: Optional. Whether to include objects without contact response. Defaults to <code>true</code>.
+                - name: ignore
+                  type:
+                    - b3d_collision_object
+                    - b3d_collision_object[]
+                  desc: Optional. One collision object or an array of collision objects to exclude.
+                - name: report_initial_overlaps
+                  type: boolean
+                  desc: Optional. Whether casts synthesize fraction-zero hits for initial overlaps. Defaults to
+                    <code>false</code>.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of contact points, or zero for all.
+          returns:
+            - name: contacts
+              type: b3d.world.contact_result[]
+              desc: normalized contact results.
+              members:
+                - name: object_a
+                  type: b3d_collision_object
+                  desc: first collision object.
+                - name: object_b
+                  type: b3d_collision_object
+                  desc: second collision object.
+                - name: position_a
+                  type: vector3
+                  desc: contact point on object A in world space and Defold units.
+                - name: position_b
+                  type: vector3
+                  desc: contact point on object B in world space and Defold units.
+                - name: normal_on_b
+                  type: vector3
+                  desc: unit normal pointing from object B toward object A.
+                - name: distance
+                  type: number
+                  desc: signed contact distance in Defold units.
+
+        - name: contact_pair_test
+          type: function
+          desc: Test a collision-object pair.
+          parameters:
+            - name: world
+              type: b3d_world
+              desc: world handle.
+            - name: object_a
+              type: b3d_collision_object
+              desc: first collision object in the world.
+            - name: object_b
+              type: b3d_collision_object
+              desc: different second collision object in the world.
+            - name: max_results
+              type: integer
+              optional: true
+              desc: maximum number of contact points, or zero for all.
+          returns:
+            - name: contacts
+              type: b3d.world.contact_result[]
+              desc: normalized contact results.
+              members:
+                - name: object_a
+                  type: b3d_collision_object
+                  desc: first collision object.
+                - name: object_b
+                  type: b3d_collision_object
+                  desc: second collision object.
+                - name: position_a
+                  type: vector3
+                  desc: contact point on object A in world space and Defold units.
+                - name: position_b
+                  type: vector3
+                  desc: contact point on object B in world space and Defold units.
+                - name: normal_on_b
+                  type: vector3
+                  desc: unit normal pointing from object B toward object A.
+                - name: distance
+                  type: number
+                  desc: signed contact distance in Defold units.
+
+    - name: collision_object
+      type: table
+      desc: Collision object transforms, activation state, materials, filters and child shapes.
+      members:
+        - name: is_valid
+          type: function
+          desc: Test whether a collision object handle is valid.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: valid
+              type: boolean
+              desc: <code>true</code> if the native object still exists.
+
+        - name: get_world_transform
+          type: function
+          desc: Get the world transform.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: position
+              type: vector3
+              desc: world position in Defold units.
+            - name: rotation
+              type: quaternion
+              desc: world rotation.
+
+        - name: set_world_transform
+          type: function
+          desc: Set the world transform.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: position
+              type: vector3
+              desc: finite world position in Defold units.
+            - name: rotation
+              type: quaternion
+              desc: finite, non-zero world rotation. The binding normalizes it.
+
+        - name: get_position
+          type: function
+          desc: Get the world position.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: position
+              type: vector3
+              desc: world position in Defold units.
+
+        - name: set_position
+          type: function
+          desc: Set the world position.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: position
+              type: vector3
+              desc: finite world position in Defold units.
+
+        - name: get_rotation
+          type: function
+          desc: Get the world rotation.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: rotation
+              type: quaternion
+              desc: world rotation.
+
+        - name: set_rotation
+          type: function
+          desc: Set the world rotation.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: rotation
+              type: quaternion
+              desc: finite, non-zero world rotation. The binding normalizes it.
+
+        - name: is_active
+          type: function
+          desc: Test whether a collision object is active.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: active
+              type: boolean
+              desc: active state.
+
+        - name: is_awake
+          type: function
+          desc: Test whether a collision object is awake.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: awake
+              type: boolean
+              desc: <code>false</code> when sleeping or simulation is disabled.
+
+        - name: set_awake
+          type: function
+          desc: Set whether a collision object is awake.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: awake
+              type: boolean
+              desc: requested awake state.
+
+        - name: activate
+          type: function
+          desc: Activate a collision object.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: force
+              type: boolean
+              optional: true
+              desc: force activation of a static or kinematic object. Defaults to <code>false</code>.
+
+        - name: get_activation_state
+          type: function
+          desc: Get the activation state.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: state
+              type: b3d.collision_object.ACTIVATION_STATE
+              desc: activation state.
+
+        - name: set_activation_state
+          type: function
+          desc: Set the activation state.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: state
+              type: b3d.collision_object.ACTIVATION_STATE
+              desc: activation state.
+
+        - name: force_activation_state
+          type: function
+          desc: Force the activation state.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: state
+              type: b3d.collision_object.ACTIVATION_STATE
+              desc: activation state.
+
+        - name: get_friction
+          type: function
+          desc: Get friction.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: friction
+              type: number
+              desc: friction coefficient.
+
+        - name: set_friction
+          type: function
+          desc: Set friction.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: friction
+              type: number
+              desc: finite friction coefficient.
+
+        - name: get_restitution
+          type: function
+          desc: Get restitution.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: restitution
+              type: number
+              desc: restitution coefficient.
+
+        - name: set_restitution
+          type: function
+          desc: Set restitution.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: restitution
+              type: number
+              desc: finite restitution coefficient.
+
+        - name: get_collision_filter_group
+          type: function
+          desc: Get the collision filter group.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object in a Box3D world.
+          returns:
+            - name: group
+              type: integer
+              desc: raw unsigned 16-bit collision filter group.
+
+        - name: get_collision_filter_mask
+          type: function
+          desc: Get the collision filter mask.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object in a Box3D world.
+          returns:
+            - name: mask
+              type: integer
+              desc: raw unsigned 16-bit collision filter mask.
+
+        - name: is_kinematic
+          type: function
+          desc: Test whether the object is kinematic.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: kinematic
+              type: boolean
+              desc: kinematic state.
+
+        - name: is_static
+          type: function
+          desc: Test whether the object is static.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: static
+              type: boolean
+              desc: static state.
+
+        - name: is_ghost_object
+          type: function
+          desc: Test whether the object is a ghost trigger.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: result
+              type: boolean
+              desc: ghost object state.
+
+        - name: has_contact_response
+          type: function
+          desc: Test whether the object responds to contacts.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: result
+              type: boolean
+              desc: contact response state.
+
+        - name: is_rigid_body
+          type: function
+          desc: Test whether the object is a rigid body.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: result
+              type: boolean
+              desc: rigid body state.
+
+        - name: is_static_or_kinematic
+          type: function
+          desc: Test whether the object is static or kinematic.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: result
+              type: boolean
+              desc: static or kinematic state.
+
+        - name: get_shape_count
+          type: function
+          desc: Get the number of child shapes.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: count
+              type: integer
+              desc: number of child shapes.
+
+        - name: get_shapes
+          type: function
+          desc: Get all child shapes.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+          returns:
+            - name: shapes
+              type: b3d_shape[]
+              desc: child shapes in slot order.
+
+        - name: get_shape
+          type: function
+          desc: Get a child shape by index.
+          parameters:
+            - name: object
+              type: b3d_collision_object
+              desc: collision object.
+            - name: shape_index
+              type: integer
+              desc: one-based child index.
+          returns:
+            - name: shape
+              type: b3d_shape
+              desc: child shape.
+        - name: ACTIVE_TAG
+          type: number
+          desc: Object is awake.
+        - name: ISLAND_SLEEPING
+          type: number
+          desc: Object is asleep.
+        - name: DISABLE_DEACTIVATION
+          type: number
+          desc: Automatic sleeping is disabled.
+
+    - name: rigid_body
+      type: table
+      desc: Mass, velocity, forces and impulses for rigid bodies.
+      members:
+        - name: is_valid
+          type: function
+          desc: Test whether a handle refers to a valid rigid body.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: valid
+              type: boolean
+              desc: rigid body validity.
+
+        - name: get_world
+          type: function
+          desc: Get the body's world.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: world
+              type: b3d_world
+              desc: owning world.
+
+        - name: get_mass
+          type: function
+          desc: Get mass.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: mass
+              type: number
+              desc: mass, or zero for an infinite-mass body.
+
+        - name: get_inverse_mass
+          type: function
+          desc: Get inverse mass.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: inverse_mass
+              type: number
+              desc: inverse mass.
+
+        - name: set_mass
+          type: function
+          desc: Set mass and calculate local inertia.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: dynamic rigid body.
+            - name: mass
+              type: number
+              desc: finite mass greater than zero.
+
+        - name: get_local_inertia
+          type: function
+          desc: Get local inertia.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: inertia
+              type: vector3
+              desc: diagonal local inertia.
+
+        - name: set_mass_properties
+          type: function
+          desc: Set explicit mass properties.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: dynamic rigid body.
+            - name: mass
+              type: number
+              desc: finite mass greater than zero.
+            - name: local_inertia
+              type: vector3
+              desc: finite non-negative diagonal local inertia in Defold mass-times-distance-squared units.
+
+        - name: get_linear_velocity
+          type: function
+          desc: Get linear velocity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: velocity
+              type: vector3
+              desc: velocity in Defold units per second.
+
+        - name: set_linear_velocity
+          type: function
+          desc: Set linear velocity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: velocity
+              type: vector3
+              desc: finite velocity in Defold units per second.
+
+        - name: get_angular_velocity
+          type: function
+          desc: Get angular velocity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: velocity
+              type: vector3
+              desc: angular velocity in radians per second.
+
+        - name: set_angular_velocity
+          type: function
+          desc: Set angular velocity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: velocity
+              type: vector3
+              desc: finite angular velocity in radians per second.
+
+        - name: get_damping
+          type: function
+          desc: Get linear and angular damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: linear
+              type: number
+              desc: linear damping.
+            - name: angular
+              type: number
+              desc: angular damping.
+
+        - name: set_damping
+          type: function
+          desc: Set linear and angular damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: linear
+              type: number
+              desc: finite linear damping in <code>[0, 1]</code>.
+            - name: angular
+              type: number
+              desc: finite angular damping in <code>[0, 1]</code>.
+
+        - name: get_linear_damping
+          type: function
+          desc: Get linear damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: damping
+              type: number
+              desc: linear damping.
+
+        - name: set_linear_damping
+          type: function
+          desc: Set linear damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: damping
+              type: number
+              desc: finite linear damping in <code>[0, 1]</code>.
+
+        - name: get_angular_damping
+          type: function
+          desc: Get angular damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: damping
+              type: number
+              desc: angular damping.
+
+        - name: set_angular_damping
+          type: function
+          desc: Set angular damping.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: damping
+              type: number
+              desc: finite angular damping in <code>[0, 1]</code>.
+
+        - name: get_gravity
+          type: function
+          desc: Get body gravity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: gravity
+              type: vector3
+              desc: gravity in Defold units per second squared.
+
+        - name: set_gravity
+          type: function
+          desc: Set body gravity.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: gravity
+              type: vector3
+              desc: gravity in Defold units per second squared.
+
+        - name: get_linear_sleeping_threshold
+          type: function
+          desc: Get the linear sleeping threshold.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: threshold
+              type: number
+              desc: threshold in Defold units per second.
+
+        - name: set_sleeping_thresholds
+          type: function
+          desc: Set the sleeping thresholds.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: linear
+              type: number
+              desc: finite non-negative linear threshold in Defold units per second.
+
+        - name: get_total_force
+          type: function
+          desc: Get total accumulated force.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: force
+              type: vector3
+              desc: accumulated force in Defold units.
+
+        - name: get_total_torque
+          type: function
+          desc: Get total accumulated torque.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: torque
+              type: vector3
+              desc: accumulated torque in Defold squared units.
+
+        - name: clear_forces
+          type: function
+          desc: Clear accumulated force and torque.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+
+        - name: get_center_of_mass_position
+          type: function
+          desc: Get the center-of-mass world position.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: position
+              type: vector3
+              desc: center-of-mass position in Defold units.
+
+        - name: apply_central_force
+          type: function
+          desc: Apply a force at the center of mass.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: force
+              type: vector3
+              desc: force in Defold units.
+
+        - name: apply_force
+          type: function
+          desc: Apply a force at a world-space position.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: force
+              type: vector3
+              desc: force in Defold units.
+            - name: world_position
+              type: vector3
+              desc: application point in world space and Defold units.
+
+        - name: apply_force_at_relative_position
+          type: function
+          desc: Apply a force at a center-of-mass-relative position.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: force
+              type: vector3
+              desc: force in Defold units.
+            - name: relative_position
+              type: vector3
+              desc: center-of-mass-relative offset in world axes and Defold units.
+
+        - name: apply_torque
+          type: function
+          desc: Apply torque.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: torque
+              type: vector3
+              desc: torque in Defold squared units.
+
+        - name: apply_central_impulse
+          type: function
+          desc: Apply an impulse at the center of mass.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: impulse
+              type: vector3
+              desc: impulse in Defold units.
+
+        - name: apply_linear_impulse
+          type: function
+          desc: Apply a linear impulse at a world-space position.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: impulse
+              type: vector3
+              desc: impulse in Defold units.
+            - name: world_position
+              type: vector3
+              desc: application point in world space and Defold units.
+
+        - name: apply_impulse
+          type: function
+          desc: Apply an impulse at a relative position.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: impulse
+              type: vector3
+              desc: impulse in Defold units.
+            - name: relative_position
+              type: vector3
+              desc: center-of-mass-relative offset in world axes and Defold units.
+
+        - name: apply_torque_impulse
+          type: function
+          desc: Apply a torque impulse.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: impulse
+              type: vector3
+              desc: angular impulse in Defold squared units.
+
+        - name: get_velocity_in_local_point
+          type: function
+          desc: Get velocity at a center-of-mass-relative point.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: relative_position
+              type: vector3
+              desc: center-of-mass-relative offset in world axes and Defold units.
+          returns:
+            - name: velocity
+              type: vector3
+              desc: point velocity in Defold units per second.
+
+        - name: get_linear_velocity_from_world_point
+          type: function
+          desc: Get velocity at a world-space point.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: world_point
+              type: vector3
+              desc: point in world space and Defold units.
+          returns:
+            - name: velocity
+              type: vector3
+              desc: point velocity in Defold units per second.
+
+        - name: get_linear_velocity_from_local_point
+          type: function
+          desc: Get velocity at a body-local point.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+            - name: local_point
+              type: vector3
+              desc: point in body-local space and Defold units.
+          returns:
+            - name: velocity
+              type: vector3
+              desc: point velocity in Defold units per second.
+
+        - name: compute_aabb
+          type: function
+          desc: Compute the world-space AABB.
+          parameters:
+            - name: body
+              type: b3d_collision_object
+              desc: rigid body.
+          returns:
+            - name: aabb
+              type: b3d.world.aabb
+              desc: world-space bounds in Defold units.
+              members:
+                - name: lower
+                  type: vector3
+                  desc: lower world-space bound in Defold units.
+                - name: upper
+                  type: vector3
+                  desc: upper world-space bound in Defold units.
+
+    - name: shape
+      type: table
+      desc: Collision geometry and local transforms for child shapes. A shape handle tracks its child slot when
+        the native shape is replaced.
+      members:
+        - name: is_valid
+          type: function
+          desc: Test whether a shape handle and its owner still exist.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: valid
+              type: boolean
+              desc: validity.
+
+        - name: get_collision_object
+          type: function
+          desc: Get the owning collision object.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: object
+              type: b3d_collision_object
+              desc: owning collision object.
+
+        - name: get_index
+          type: function
+          desc: Get the one-based child index.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: shape_index
+              type: integer
+              desc: one-based shape index.
+
+        - name: get_type
+          type: function
+          desc: Get the normalized Defold shape type.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: type
+              type: b3d.shape.SHAPE_TYPE
+              desc: collision shape type.
+
+        - name: get_shape
+          type: function
+          desc: Get shape geometry data.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: data
+              type: b3d.shape.definition
+              desc: Shape geometry in Defold units. For a triangle mesh the table contains only <code>type</code>.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+
+        - name: set_shape
+          type: function
+          desc: Set shape geometry data.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+            - name: data
+              type: b3d.shape.definition
+              desc: typed shape geometry in Defold units.
+              members:
+                - name: type
+                  type: b3d.shape.SHAPE_TYPE
+                  desc: The matching shape type constant.
+                - name: diameter
+                  type: number
+                  desc: Required for spheres and capsules. Positive diameter in Defold units.
+                - name: dimensions
+                  type: vector3
+                  desc: Required for boxes. Full dimensions with positive components in Defold units.
+                - name: height
+                  type: number
+                  desc: Required for capsules. Positive height of the cylindrical section in Defold units.
+                - name: vertices
+                  type: vector3[]
+                  desc: Required for convex hulls. At least four finite vertices in Defold units.
+
+        - name: get_local_transform
+          type: function
+          desc: Get a compound child's local transform.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+          returns:
+            - name: position
+              type: vector3
+              desc: local position.
+            - name: rotation
+              type: quaternion
+              desc: local rotation.
+
+        - name: set_local_transform
+          type: function
+          desc: Set a compound child's local transform.
+          parameters:
+            - name: shape
+              type: b3d_shape
+              desc: shape handle.
+            - name: position
+              type: vector3
+              desc: finite local position.
+            - name: rotation
+              type: quaternion
+              desc: finite non-zero local rotation.
+        - name: SHAPE_TYPE_BOX
+          type: number
+          desc: Box shape. Value `1`. Shape data contains positive vector3 `dimensions` in Defold units.
+        - name: SHAPE_TYPE_CAPSULE
+          type: number
+          desc: Capsule shape. Value `2`. Shape data contains a positive numeric `diameter` and positive numeric
+            cylindrical-section `height` in Defold units.
+        - name: SHAPE_TYPE_HULL
+          type: number
+          desc: Convex hull shape. Value `3`. Shape data contains a `vertices` array with at least four finite
+            vector3 values in Defold units.
+        - name: SHAPE_TYPE_MESH
+          type: number
+          desc: Triangle mesh shape. Value `4`. Shape data contains only the `type`. Triangle geometry is read-only.
+        - name: SHAPE_TYPE_SPHERE
+          type: number
+          desc: Sphere shape. Value `0`. Shape data contains a positive numeric `diameter` in Defold units.
+
+    - name: constraint
+      type: table
+      desc: Create, inspect and configure constraints between two rigid bodies or between a rigid body and a fixed
+        world anchor.
+      members:
+        - name: create_point_to_point
+          type: function
+          desc: Create a point-to-point constraint.
+          parameters:
+            - name: body_a
+              type: b3d_collision_object
+              desc: first body.
+            - name: body_b
+              type:
+                - b3d_collision_object
+                - nil
+              desc: second body or world.
+            - name: params
+              type: b3d.constraint.point_to_point_params
+              desc: pivots and options. <code>pivot_b</code> is required for a two-body constraint. For a one-body
+                constraint, it is an optional world-space anchor.
+              members:
+                - name: pivot_a
+                  type: vector3
+                  desc: local body-A pivot.
+                - name: pivot_b
+                  type: vector3
+                  desc: Optional. Local body-B pivot or world-space anchor.
+                - name: collide_connected
+                  type: boolean
+                  desc: Optional. Whether connected bodies can collide. Defaults to <code>false</code>.
+          returns:
+            - name: constraint
+              type: b3d_constraint
+              desc: point-to-point constraint.
+
+        - name: create_hinge
+          type: function
+          desc: Create a hinge constraint.
+          parameters:
+            - name: body_a
+              type: b3d_collision_object
+              desc: first body.
+            - name: body_b
+              type:
+                - b3d_collision_object
+                - nil
+              desc: second body or world.
+            - name: params
+              type: b3d.constraint.hinge_params
+              desc: local frames and options. The frame-B fields are required for a two-body constraint.
+              members:
+                - name: frame_a_position
+                  type: vector3
+                  desc: local body-A frame position.
+                - name: frame_a_rotation
+                  type: quaternion
+                  desc: local body-A frame rotation.
+                - name: frame_b_position
+                  type: vector3
+                  desc: Optional. Local body-B frame position.
+                - name: frame_b_rotation
+                  type: quaternion
+                  desc: Optional. Local body-B frame rotation.
+                - name: use_reference_frame_a
+                  type: boolean
+                  desc: Optional. Whether angular calculations reference frame A.
+                - name: collide_connected
+                  type: boolean
+                  desc: Optional. Whether connected bodies can collide. Defaults to <code>false</code>.
+          returns:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+
+        - name: create_cone_twist
+          type: function
+          desc: Create a cone-twist constraint.
+          parameters:
+            - name: body_a
+              type: b3d_collision_object
+              desc: first body.
+            - name: body_b
+              type:
+                - b3d_collision_object
+                - nil
+              desc: second body or world.
+            - name: params
+              type: b3d.constraint.cone_twist_params
+              desc: local frames and options. The frame-B fields are required for a two-body constraint.
+              members:
+                - name: frame_a_position
+                  type: vector3
+                  desc: local body-A frame position.
+                - name: frame_a_rotation
+                  type: quaternion
+                  desc: local body-A frame rotation.
+                - name: frame_b_position
+                  type: vector3
+                  desc: Optional. Local body-B frame position.
+                - name: frame_b_rotation
+                  type: quaternion
+                  desc: Optional. Local body-B frame rotation.
+                - name: collide_connected
+                  type: boolean
+                  desc: Optional. Whether connected bodies can collide. Defaults to <code>false</code>.
+          returns:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+
+        - name: create_slider
+          type: function
+          desc: Create a slider constraint.
+          parameters:
+            - name: body_a
+              type: b3d_collision_object
+              desc: first body.
+            - name: body_b
+              type:
+                - b3d_collision_object
+                - nil
+              desc: second body or world.
+            - name: params
+              type: b3d.constraint.slider_params
+              desc: local frames and options. The frame-B fields are required for a two-body constraint.
+              members:
+                - name: frame_a_position
+                  type: vector3
+                  desc: local body-A frame position.
+                - name: frame_a_rotation
+                  type: quaternion
+                  desc: local body-A frame rotation.
+                - name: frame_b_position
+                  type: vector3
+                  desc: Optional. Local body-B frame position.
+                - name: frame_b_rotation
+                  type: quaternion
+                  desc: Optional. Local body-B frame rotation.
+                - name: use_linear_reference_frame_a
+                  type: boolean
+                  desc: Optional. Whether linear calculations reference frame A.
+                - name: collide_connected
+                  type: boolean
+                  desc: Optional. Whether connected bodies can collide. Defaults to <code>false</code>.
+          returns:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+
+        - name: create_hinge2
+          type: function
+          desc: Create a hinge2 constraint.
+          parameters:
+            - name: body_a
+              type: b3d_collision_object
+              desc: first body.
+            - name: body_b
+              type: b3d_collision_object
+              desc: second body.
+            - name: params
+              type: b3d.constraint.anchor_axes_params
+              desc: anchor, axes, and options.
+              members:
+                - name: anchor
+                  type: vector3
+                  desc: world-space anchor.
+                - name: axis1
+                  type: vector3
+                  desc: first non-zero world-space axis.
+                - name: axis2
+                  type: vector3
+                  desc: second non-zero world-space axis, orthogonal to <code>axis1</code>.
+                - name: collide_connected
+                  type: boolean
+                  desc: Optional. Whether connected bodies can collide. Defaults to <code>false</code>.
+          returns:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+
+        - name: is_valid
+          type: function
+          desc: Test whether a constraint handle is valid.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint handle.
+          returns:
+            - name: valid
+              type: boolean
+              desc: true while the native constraint exists.
+
+        - name: is_active
+          type: function
+          desc: Test whether a constraint is active in its world.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: active
+              type: boolean
+              desc: false while a linked body is disabled.
+
+        - name: destroy
+          type: function
+          desc: Destroy a constraint.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+
+        - name: get_type
+          type: function
+          desc: Get the constraint type.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: type
+              type: b3d.constraint.CONSTRAINT_TYPE
+              desc: constraint type.
+
+        - name: get_type_name
+          type: function
+          desc: Get the constraint type name.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: name
+              type: string
+              desc: constraint type name.
+
+        - name: get_body_a
+          type: function
+          desc: Get the first linked body.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: body
+              type: b3d_collision_object
+              desc: first body.
+
+        - name: get_body_b
+          type: function
+          desc: Get the second linked body.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: body
+              type:
+                - b3d_collision_object
+                - nil
+              desc: second body, or nil for a world constraint.
+
+        - name: get_world
+          type: function
+          desc: Get the owning world.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: world
+              type: b3d_world
+              desc: owning world.
+
+        - name: get_collide_connected
+          type: function
+          desc: Get whether connected bodies can collide.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: constraint.
+          returns:
+            - name: collide
+              type: boolean
+              desc: whether connected bodies can collide.
+
+        - name: get_frame_a
+          type: function
+          desc: Get local frame A.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: framed constraint.
+          returns:
+            - name: position
+              type: vector3
+              desc: local position.
+            - name: rotation
+              type: quaternion
+              desc: local rotation.
+
+        - name: get_frame_b
+          type: function
+          desc: Get local frame B.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: framed constraint.
+          returns:
+            - name: position
+              type: vector3
+              desc: local position or world frame position.
+            - name: rotation
+              type: quaternion
+              desc: local rotation or world frame rotation.
+
+        - name: set_frame_a
+          type: function
+          desc: Set local frame A.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: mutable framed constraint.
+            - name: position
+              type: vector3
+              desc: finite local position.
+            - name: rotation
+              type: quaternion
+              desc: finite, non-zero local rotation. The binding normalizes it.
+
+        - name: set_frame_b
+          type: function
+          desc: Set local frame B.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: mutable framed constraint.
+            - name: position
+              type: vector3
+              desc: finite local position or world frame position.
+            - name: rotation
+              type: quaternion
+              desc: finite, non-zero local or world frame rotation. The binding normalizes it.
+
+        - name: get_pivots
+          type: function
+          desc: Get point-to-point pivots.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: point-to-point constraint.
+          returns:
+            - name: pivot_a
+              type: vector3
+              desc: local body-A pivot.
+            - name: pivot_b
+              type: vector3
+              desc: local body-B pivot or world anchor.
+
+        - name: set_pivots
+          type: function
+          desc: Set point-to-point pivots.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: point-to-point constraint.
+            - name: pivot_a
+              type: vector3
+              desc: local body-A pivot.
+            - name: pivot_b
+              type: vector3
+              desc: local body-B pivot or world anchor.
+
+        - name: get_hinge_angle
+          type: function
+          desc: Get the current hinge angle.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+          returns:
+            - name: angle
+              type: number
+              desc: angle in radians.
+
+        - name: get_hinge_limits
+          type: function
+          desc: Get hinge angular limits.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+          returns:
+            - name: lower
+              type: number
+              desc: lower angle in radians.
+            - name: upper
+              type: number
+              desc: upper angle in radians.
+
+        - name: set_hinge_limits
+          type: function
+          desc: Set hinge angular limits.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+            - name: lower
+              type: number
+              desc: lower angle in radians.
+            - name: upper
+              type: number
+              desc: upper angle in radians.
+
+        - name: get_hinge_motor
+          type: function
+          desc: Get hinge motor settings.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+          returns:
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: angular target velocity in radians per second.
+            - name: max_impulse
+              type: number
+              desc: maximum angular motor impulse in Defold squared units.
+
+        - name: set_hinge_motor
+          type: function
+          desc: Set hinge motor settings.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: angular target velocity in radians per second.
+            - name: max_impulse
+              type: number
+              desc: non-negative maximum angular motor impulse in Defold squared units.
+
+        - name: set_hinge_motor_target
+          type: function
+          desc: Set a hinge motor angle target.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge constraint.
+            - name: target_angle
+              type: number
+              desc: target angle in radians.
+            - name: time_step
+              type: number
+              desc: positive step duration in seconds.
+
+        - name: set_hinge_axis
+          type: function
+          desc: Set the one-body hinge axis.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: one-body hinge constraint.
+            - name: axis
+              type: vector3
+              desc: non-zero axis in body-A space.
+
+        - name: get_cone_twist_limits
+          type: function
+          desc: Get cone-twist angular spans.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+          returns:
+            - name: swing_span_1
+              type: number
+              desc: first swing span in radians.
+            - name: swing_span_2
+              type: number
+              desc: second swing span in radians.
+            - name: twist_span
+              type: number
+              desc: twist span in radians.
+
+        - name: set_cone_twist_limits
+          type: function
+          desc: Set cone-twist angular spans.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+            - name: swing_span_1
+              type: number
+              desc: non-negative first swing span in radians.
+            - name: swing_span_2
+              type: number
+              desc: second swing span in radians, equal to the first span.
+            - name: twist_span
+              type: number
+              desc: non-negative twist span in radians.
+
+        - name: get_twist_angle
+          type: function
+          desc: Get the current cone-twist twist angle.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+          returns:
+            - name: angle
+              type: number
+              desc: twist angle in radians.
+
+        - name: is_past_swing_limit
+          type: function
+          desc: Test whether a cone-twist is past its swing limit.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+          returns:
+            - name: past_limit
+              type: boolean
+              desc: swing-limit state.
+
+        - name: enable_cone_twist_motor
+          type: function
+          desc: Enable or disable the cone-twist motor.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+            - name: enabled
+              type: boolean
+              desc: motor state.
+
+        - name: set_cone_twist_motor_target
+          type: function
+          desc: Set the cone-twist motor target.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: cone-twist constraint.
+            - name: target
+              type: quaternion
+              desc: finite, non-zero target orientation. The binding normalizes it.
+            - name: constraint_space
+              type:
+                - boolean
+                - nil
+              optional: true
+              desc: optional target-is-in-constraint-space flag. Defaults to <code>false</code>.
+
+        - name: get_slider_limits
+          type: function
+          desc: Get slider limits.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+          returns:
+            - name: lower_linear
+              type: number
+              desc: lower linear limit in Defold units.
+            - name: upper_linear
+              type: number
+              desc: upper linear limit in Defold units.
+            - name: lower_angular
+              type: number
+              desc: lower angular limit in radians.
+            - name: upper_angular
+              type: number
+              desc: upper angular limit in radians.
+
+        - name: set_slider_limits
+          type: function
+          desc: Set slider limits.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+            - name: lower_linear
+              type: number
+              desc: lower linear limit in Defold units.
+            - name: upper_linear
+              type: number
+              desc: upper linear limit in Defold units.
+            - name: lower_angular
+              type: number
+              desc: lower angular limit in radians.
+            - name: upper_angular
+              type: number
+              desc: upper angular limit in radians.
+
+        - name: get_slider_position
+          type: function
+          desc: Get the current slider position.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+          returns:
+            - name: position
+              type: number
+              desc: current linear position in Defold units.
+
+        - name: get_slider_motor
+          type: function
+          desc: Get slider motor settings.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+            - name: motor
+              type: string
+              desc: <code>linear</code> or <code>angular</code>.
+          returns:
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: linear or angular target velocity.
+            - name: max_force
+              type: number
+              desc: maximum linear force or angular torque.
+
+        - name: set_slider_motor
+          type: function
+          desc: Set slider motor settings.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+            - name: motor
+              type: string
+              desc: <code>linear</code> or <code>angular</code>.
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: linear or angular target velocity.
+            - name: max_force
+              type: number
+              desc: non-negative maximum linear force or angular torque.
+
+        - name: get_use_linear_reference_frame_a
+          type: function
+          desc: Get the slider linear reference-frame choice.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: slider constraint.
+          returns:
+            - name: use_frame_a
+              type: boolean
+              desc: true when linear calculations reference frame A.
+
+        - name: get_anchors
+          type: function
+          desc: Get hinge2 anchors.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+          returns:
+            - name: anchor_a
+              type: vector3
+              desc: world-space anchor on body A.
+            - name: anchor_b
+              type: vector3
+              desc: world-space anchor on body B.
+
+        - name: get_axes
+          type: function
+          desc: Get hinge2 axes.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+          returns:
+            - name: axis_1
+              type: vector3
+              desc: first world-space unit axis.
+            - name: axis_2
+              type: vector3
+              desc: second world-space unit axis.
+
+        - name: get_angles
+          type: function
+          desc: Get hinge2 angles.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+          returns:
+            - name: angle_1
+              type: number
+              desc: first angle in radians.
+            - name: angle_2
+              type: number
+              desc: second angle in radians.
+
+        - name: get_limit
+          type: function
+          desc: Get a 6-DOF axis limit.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: 6-DOF-derived constraint.
+            - name: axis
+              type: integer
+              desc: one-based axis from 1 to 6.
+          returns:
+            - name: lower
+              type: number
+              desc: lower limit.
+            - name: upper
+              type: number
+              desc: upper limit.
+
+        - name: set_limit
+          type: function
+          desc: Set a 6-DOF axis limit.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: 6-DOF-derived constraint.
+            - name: axis
+              type: integer
+              desc: one-based axis from 1 to 6.
+            - name: lower
+              type: number
+              desc: lower limit.
+            - name: upper
+              type: number
+              desc: upper limit.
+
+        - name: is_limited
+          type: function
+          desc: Test whether a 6-DOF axis is limited.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: 6-DOF-derived constraint.
+            - name: axis
+              type: integer
+              desc: one-based axis from 1 to 6.
+          returns:
+            - name: limited
+              type: boolean
+              desc: limit state.
+
+        - name: get_6dof_motor
+          type: function
+          desc: Get the hinge2 spin motor.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+            - name: axis
+              type: integer
+              desc: spin axis (4).
+          returns:
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: radians per second.
+            - name: max_force
+              type: number
+              desc: maximum torque in Defold units.
+
+        - name: set_6dof_motor
+          type: function
+          desc: Set the hinge2 spin motor.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+            - name: axis
+              type: integer
+              desc: spin axis (4).
+            - name: enabled
+              type: boolean
+              desc: motor state.
+            - name: target_velocity
+              type: number
+              desc: radians per second.
+            - name: max_force
+              type: number
+              desc: non-negative maximum torque in Defold units.
+
+        - name: enable_spring
+          type: function
+          desc: Enable or disable the hinge2 suspension spring.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+            - name: axis
+              type: integer
+              desc: suspension axis (3).
+            - name: enabled
+              type: boolean
+              desc: spring state.
+
+        - name: set_spring_stiffness
+          type: function
+          desc: Set hinge2 suspension stiffness.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+            - name: axis
+              type: integer
+              desc: suspension axis (3).
+            - name: stiffness
+              type: number
+              desc: non-negative spring stiffness.
+
+        - name: set_spring_damping
+          type: function
+          desc: Set hinge2 suspension damping.
+          parameters:
+            - name: constraint
+              type: b3d_constraint
+              desc: hinge2 constraint.
+            - name: axis
+              type: integer
+              desc: suspension axis (3).
+            - name: damping
+              type: number
+              desc: non-negative spring damping coefficient.
+        - name: CONSTRAINT_TYPE_CONE_TWIST
+          type: number
+          desc: Cone-twist constraint type.
+        - name: CONSTRAINT_TYPE_HINGE
+          type: number
+          desc: Hinge constraint type.
+        - name: CONSTRAINT_TYPE_HINGE2
+          type: number
+          desc: Hinge2 constraint type.
+        - name: CONSTRAINT_TYPE_POINT_TO_POINT
+          type: number
+          desc: Point-to-point constraint type.
+        - name: CONSTRAINT_TYPE_SLIDER
+          type: number
+          desc: Slider constraint type.
